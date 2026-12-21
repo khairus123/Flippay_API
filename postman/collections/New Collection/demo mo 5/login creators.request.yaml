@@ -1,0 +1,13 @@
+$kind: http-request
+url: http://127.0.0.1:8001/api/auth/login
+method: POST
+body:
+  type: json
+  content: "{\r
+
+    \  \"email\": \"creator@flipplay.test\",\r
+
+    \  \"password\": \"password123\"\r
+
+    }"
+order: 4000

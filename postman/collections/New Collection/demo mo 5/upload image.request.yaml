@@ -1,0 +1,42 @@
+$kind: http-request
+url: http://127.0.0.1:8001/api/creator/media
+method: POST
+body:
+  type: formdata
+  content:
+    - type: text
+      key: title
+      value: sazuke
+      description: ""
+      disabled: false
+    - type: text
+      key: type
+      value: movie
+      description: ""
+      disabled: false
+    - type: text
+      key: genre
+      value: anime
+      description: ""
+      disabled: false
+    - type: text
+      key: year
+      value: "2002"
+      description: ""
+      disabled: false
+    - type: text
+      key: duration
+      value: "150"
+      description: ""
+      disabled: false
+    - type: file
+      key: image
+      src:
+        - postman-cloud:///1f1f2368-0743-4050-8664-4a30b1116b81
+      description: ""
+      disabled: false
+auth:
+  type: bearer
+  credentials:
+    token: "{{json_web_token_0glz}}"
+order: 8000

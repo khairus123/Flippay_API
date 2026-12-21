@@ -1,0 +1,8 @@
+$kind: http-request
+url: http://127.0.0.1:8001/api/creator/media
+method: GET
+auth:
+  type: bearer
+  credentials:
+    token: "{{json_web_token_0ddp}}"
+order: 5000

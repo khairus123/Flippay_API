@@ -16,6 +16,7 @@ class MediaResource extends JsonResource
             'genre' => $this->genre,
             'year' => $this->year,
             'duration' => $this->duration,
+            'image_url' => $this->image_path ? asset('storage/'.$this->image_path) : null,
             'users' => UserResource::collection($this->whenLoaded('users')),
             'created_at' => $this->created_at,
             'updated_at' => $this->updated_at,

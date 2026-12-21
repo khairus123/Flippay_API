@@ -22,6 +22,7 @@ class UpdateMediaRequest extends FormRequest
             'genre' => ['sometimes', 'required', 'string', 'max:100'],
             'year' => ['sometimes', 'required', 'integer', 'between:1888,2100'],
             'duration' => ['sometimes', 'nullable', 'integer', 'min:1', 'max:65535'],
+            'image' => ['sometimes', 'nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:2048'],
         ];
     }
 }

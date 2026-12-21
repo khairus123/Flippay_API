@@ -1,0 +1,101 @@
+{
+  "info": {
+    "name": "FlipPlay - Modul 6",
+    "description": "Pengujian API autentikasi, katalog, role creator, CRUD media, dan upload gambar. Atur baseUrl lalu jalankan Login creator untuk menyimpan token otomatis.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "auth": {
+    "type": "bearer",
+    "bearer": [{ "key": "token", "value": "{{token}}", "type": "string" }]
+  },
+  "variable": [
+    { "key": "baseUrl", "value": "http://127.0.0.1:8000/api" },
+    { "key": "token", "value": "" },
+    { "key": "mediaId", "value": "1" }
+  ],
+  "item": [
+    {
+      "name": "Auth",
+      "item": [
+        {
+          "name": "Register user",
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "POST",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"name\": \"Demo User\",\n  \"email\": \"demo-user@example.com\",\n  \"password\": \"password123\",\n  \"password_confirmation\": \"password123\"\n}", "options": { "raw": { "language": "json" } } },
+            "url": "{{baseUrl}}/auth/register"
+          }
+        },
+        {
+          "name": "Login creator demo",
+          "event": [{
+            "listen": "test",
+            "script": { "type": "text/javascript", "exec": ["const body = pm.response.json();", "if (body.access_token) pm.collectionVariables.set('token', body.access_token);", "if (body.user) console.log('Login role:', body.user.role);"] }
+          }],
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "POST",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"email\": \"creator@flipplay.test\",\n  \"password\": \"password123\"\n}", "options": { "raw": { "language": "json" } } },
+            "url": "{{baseUrl}}/auth/login"
+          }
+        },
+        {
+          "name": "Current user",
+          "request": { "method": "GET", "header": [{ "key": "Accept", "value": "application/json" }], "url": "{{baseUrl}}/auth/me" }
+        },
+        {
+          "name": "Logout",
+          "request": { "method": "POST", "header": [{ "key": "Accept", "value": "application/json" }], "url": "{{baseUrl}}/auth/logout" }
+        }
+      ]
+    },
+    {
+      "name": "Katalog publik",
+      "item": [
+        { "name": "Daftar konten", "request": { "auth": { "type": "noauth" }, "method": "GET", "header": [{ "key": "Accept", "value": "application/json" }], "url": "{{baseUrl}}/media" } },
+        { "name": "Cari konten", "request": { "auth": { "type": "noauth" }, "method": "GET", "header": [{ "key": "Accept", "value": "application/json" }], "url": "{{baseUrl}}/media?search=Interstellar" } }
+      ]
+    },
+    {
+      "name": "Creator Studio (token role creator)",
+      "item": [
+        { "name": "Daftar konten creator", "request": { "method": "GET", "header": [{ "key": "Accept", "value": "application/json" }], "url": "{{baseUrl}}/creator/media" } },
+        {
+          "name": "Tambah konten (JSON)",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"title\": \"Interstellar\",\n  \"type\": \"Movie\",\n  \"genre\": \"Sci-Fi\",\n  \"year\": 2014,\n  \"duration\": 169\n}", "options": { "raw": { "language": "json" } } },
+            "url": "{{baseUrl}}/creator/media"
+          }
+        },
+        {
+          "name": "Upload cover (multipart)",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "body": { "mode": "formdata", "formdata": [
+              { "key": "title", "value": "Judul upload baru", "type": "text" },
+              { "key": "type", "value": "Movie", "type": "text" },
+              { "key": "genre", "value": "Drama", "type": "text" },
+              { "key": "year", "value": "2025", "type": "text" },
+              { "key": "image", "type": "file", "src": [] }
+            ] },
+            "url": "{{baseUrl}}/creator/media"
+          }
+        },
+        { "name": "Detail konten", "request": { "method": "GET", "header": [{ "key": "Accept", "value": "application/json" }], "url": "{{baseUrl}}/creator/media/{{mediaId}}" } },
+        {
+          "name": "Ubah konten (JSON)",
+          "request": { "method": "PUT", "header": [{ "key": "Accept", "value": "application/json" }, { "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\n  \"title\": \"Judul diperbarui\",\n  \"type\": \"Movie\",\n  \"genre\": \"Drama\",\n  \"year\": 2025,\n  \"duration\": 120\n}", "options": { "raw": { "language": "json" } } }, "url": "{{baseUrl}}/creator/media/{{mediaId}}" }
+        },
+        {
+          "name": "Hapus konten",
+          "request": { "method": "DELETE", "header": [{ "key": "Accept", "value": "application/json" }], "url": "{{baseUrl}}/creator/media/{{mediaId}}" }
+        }
+      ]
+    }
+  ]
+}

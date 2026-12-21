@@ -1,0 +1,23 @@
+$kind: http-request
+url: http://127.0.0.1:8001/api/creator/media/7
+method: PUT
+body:
+  type: json
+  content: "{\r
+
+    \  \"title\": \"Demo Creator Khairus Update\",\r
+
+    \  \"type\": \"Movie\",\r
+
+    \  \"genre\": \"Action\",\r
+
+    \  \"year\": 2024,\r
+
+    \  \"duration\": 125\r
+
+    }"
+auth:
+  type: bearer
+  credentials:
+    token: "{{json_web_token_0ddp}}"
+order: 7000

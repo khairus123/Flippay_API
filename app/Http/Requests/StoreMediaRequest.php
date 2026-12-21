@@ -20,6 +20,7 @@ class StoreMediaRequest extends FormRequest
             'genre' => ['required', 'string', 'max:100'],
             'year' => ['required', 'integer', 'between:1888,2100'],
             'duration' => ['nullable', 'integer', 'min:1', 'max:65535'],
+            'image' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:2048'],
         ];
     }
 }

@@ -1,0 +1,8 @@
+$kind: http-request
+url: http://127.0.0.1:8001/api/auth/logout
+method: POST
+auth:
+  type: bearer
+  credentials:
+    token: "{{json_web_token_1dtv}}"
+order: 10000

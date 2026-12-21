@@ -1,6 +1,8 @@
 # FlipPlay REST API
 
-REST API untuk mengelola media FlipPlay dan koleksi media milik pengguna. Dibuat dengan Laravel 12.
+REST API untuk mengelola media FlipPlay dan koleksi media milik pengguna. Dibuat dengan Laravel 12 dan membutuhkan PHP 8.4 atau lebih baru.
+
+Di Laragon pilih Menu -> PHP -> Version -> php-8.4.1, lalu buka ulang terminal. Pastikan `php -v` menampilkan PHP 8.4 sebelum menjalankan Composer atau Artisan.
 
 ## Menjalankan project
 
@@ -19,25 +21,28 @@ php artisan migrate
 php artisan serve
 ```
 
-Data uji yang sebelumnya tersimpan di SQLite tidak otomatis dipindahkan. Tambahkan ulang data pengguna dan media melalui API/Postman setelah tersambung ke MySQL.
+Data uji yang sebelumnya tersimpan di SQLite tidak otomatis dipindahkan. Seeder Modul 5 membuat akun user dan creator; media bisa ditambahkan kembali melalui Creator Studio setelah tersambung ke MySQL.
 
-Base URL lokal: `http://127.0.0.1:8000/api`. Request dengan body harus memakai header `Accept: application/json` dan `Content-Type: application/json`.
+Base URL lokal: `http://127.0.0.1:8000/api`. Request JSON memakai header `Accept: application/json` dan `Content-Type: application/json`. Untuk unggah file, gunakan `multipart/form-data`.
 
 ## Endpoint
 
 | Method | Endpoint | Fungsi |
 | --- | --- | --- |
 | GET | `/media` | Daftar media; filter judul dengan `?search=batman` |
-| POST | `/media` | Membuat media |
 | GET | `/media/{id}` | Detail media dan pengguna yang menyimpannya |
-| PUT/PATCH | `/media/{id}` | Mengubah media |
-| DELETE | `/media/{id}` | Menghapus media |
 | GET | `/users` | Daftar pengguna dan koleksi mereka |
-| POST | `/users` | Membuat pengguna |
+| POST | `/users` | Endpoint pengguna Modul 4; role baru tetap `user` |
 | GET | `/users/{id}` | Detail pengguna dan koleksinya |
 | GET | `/users/{id}/media` | Melihat koleksi pengguna |
 | POST | `/users/{id}/media/{mediaId}` | Menambahkan media ke koleksi (409 jika sudah ada) |
 | DELETE | `/users/{id}/media/{mediaId}` | Menghapus media dari koleksi |
+| POST | `/auth/register` | Registrasi akun ber-role `user` dan menerima JWT |
+| POST | `/auth/login` | Login dan menerima JWT |
+| POST | `/auth/logout` | Logout dan blacklist token (perlu JWT) |
+| GET | `/auth/me` | Profil akun dari JWT (perlu JWT) |
+| GET/POST | `/creator/media` | Daftar/buat media di Creator Studio (perlu role `creator`) |
+| GET/PUT/PATCH/DELETE | `/creator/media/{id}` | Baca/ubah/hapus media (perlu role `creator`) |
 
 Contoh body untuk membuat media:
 
@@ -51,7 +56,7 @@ Contoh body untuk membuat media:
 }
 ```
 
-Contoh body untuk membuat pengguna:
+Contoh body untuk membuat pengguna melalui endpoint Modul 4:
 
 ```json
 {
@@ -61,16 +66,140 @@ Contoh body untuk membuat pengguna:
 }
 ```
 
-Validasi gagal akan mengembalikan HTTP 422 beserta rincian kesalahan. Judul media dan email pengguna harus unik.
+Request API divalidasi menggunakan `FormRequest` (`StoreMediaRequest` dan `UpdateMediaRequest`). Jika validasi gagal, `bootstrap/app.php` menangani `ValidationException` dan mengembalikan HTTP 422 dalam format JSON berisi `message` serta rincian `errors`. Judul media harus unik.
 
 ## Urutan mencoba di Postman
 
-1. `POST /api/users` untuk membuat pengguna, lalu catat `data.id` dari respons.
-2. `POST /api/media` untuk membuat media, lalu catat `data.id`.
+1. `POST /api/auth/register` untuk membuat akun user, atau jalankan seeder untuk akun creator.
+2. Login sebagai creator, lalu `POST /api/creator/media` untuk membuat media dan catat `data.id`.
 3. `POST /api/users/{userId}/media/{mediaId}` untuk memasukkan media ke koleksi.
 4. `GET /api/users/{userId}/media` untuk melihat koleksi dan relasinya.
 5. Kirim lagi request langkah 3 untuk melihat respons duplikat `409`.
 6. `DELETE /api/users/{userId}/media/{mediaId}` untuk menghapus media dari koleksi.
-7. Coba `POST /api/media` dengan `title` kosong atau judul yang sama untuk melihat validasi `422`.
+7. Coba `POST /api/creator/media` dengan `title` kosong atau judul yang sama untuk melihat validasi `422`.
+
+## Demo Form Request Validation & error 422
+
+Kirim request berikut di Postman untuk membuat media dengan data tidak valid:
+
+```http
+POST /api/creator/media
+Accept: application/json
+Content-Type: application/json
+```
+
+```json
+{
+  "title": "",
+  "type": "Movie",
+  "genre": "Sci-Fi",
+  "year": 2014
+}
+```
+
+`StoreMediaRequest` menolak `title` yang kosong. Kirim request dengan Bearer token milik creator. Respons yang diharapkan memiliki status **422 Unprocessable Content** dan bentuk berikut (isi pesan dapat mengikuti bahasa Laravel):
+
+```json
+{
+  "message": "The title field is required.",
+  "errors": {
+    "title": [
+      "The title field is required."
+    ]
+  }
+}
+```
+
+Respons serupa juga bisa dilihat dengan `POST /api/users` tanpa `email`, atau mengirim `year` media sebagai teks. Header `Accept: application/json` memastikan klien API menerima JSON.
 
 Semua endpoint tercatat dengan `php artisan route:list --path=api`.
+
+## Modul 5: setup dan demo Postman
+
+Pasang dependensi dari composer.lock, siapkan .env dan database MySQL seperti bagian setup di atas, lalu jalankan:
+
+~~~bash
+php artisan jwt:secret
+php artisan migrate --seed
+php artisan storage:link
+php artisan serve
+~~~
+
+Jalankan php artisan jwt:secret sekali saja untuk membuat JWT_SECRET di .env. Seeder menyediakan akun demo:
+
+| Role | Email | Password |
+| --- | --- | --- |
+| user | test@example.com | password123 |
+| creator | creator@flipplay.test | password123 |
+
+Di Postman, set base URL ke http://127.0.0.1:8000/api dan tambahkan header Accept: application/json. Login dengan POST /auth/login dan JSON berikut, salin access_token dari respons, lalu pilih Authorization -> Bearer Token.
+
+~~~json
+{
+  "email": "creator@flipplay.test",
+  "password": "password123"
+}
+~~~
+
+Alur demo yang memenuhi skenario sukses dan gagal:
+
+1. Register - POST /auth/register dengan name, email, password, dan password_confirmation. Kirim juga role=creator; respons tetap menunjukkan role user.
+2. Login - login akun creator dari seeder dan gunakan access_token sebagai Bearer Token.
+3. Proteksi rute - panggil GET /creator/media tanpa token untuk melihat 401. Login sebagai test@example.com dan panggil lagi untuk melihat 403. Token creator dapat mengaksesnya.
+4. Creator Studio - dengan token creator, coba GET /creator/media, POST /creator/media, GET /creator/media/{id}, PUT /creator/media/{id}, dan DELETE /creator/media/{id}. Create/update menerima title, type, genre, year, duration, dan image opsional.
+5. Upload gambar - untuk create, pilih Body -> form-data, isi field media sebagai Text dan image sebagai File (JPG/PNG/WEBP, maksimal 2 MB). Respons memberi image_url; buka URL tersebut di browser. Untuk update multipart, kirim POST /creator/media/{id} dengan field _method bernilai PUT.
+6. Validasi upload - coba file PDF atau gambar lebih dari 2 MB; API harus mengembalikan 422. File valid disimpan di storage/app/public/media-images.
+7. Logout - POST /auth/logout dengan token creator, lalu panggil GET /auth/me memakai token yang sama. Token yang sudah di-logout ditolak dengan 401.
+
+Migration baru menambahkan kolom role dan image_path sehingga database Modul 4 dapat di-upgrade dengan php artisan migrate tanpa reset. Jalankan storage:link agar URL gambar publik menunjuk ke storage/app/public.
+
+## Modul 6: menjalankan frontend
+
+Modul 6 menambahkan antarmuka FlipPlay pada project Laravel yang sama. Frontend dibuat dengan Blade, JavaScript, CSS, dan Vite; tidak memerlukan server frontend atau framework baru. Browser memanggil API pada base URL `VITE_API_BASE_URL` (default `/api`, sehingga memakai host Laravel yang sama).
+
+Setelah langkah setup Modul 5 selesai, pastikan `.env` memuat:
+
+~~~dotenv
+APP_URL=http://127.0.0.1:8000
+VITE_API_BASE_URL=/api
+~~~
+
+Jalankan aplikasi Laravel dan Vite di dua terminal dari folder project:
+
+~~~bash
+php artisan serve --host=127.0.0.1 --port=8000
+npm install
+npm run dev
+~~~
+
+Buka `http://127.0.0.1:8000`. Untuk build asset produksi, jalankan `npm run build`, lalu jalankan Laravel seperti biasa.
+
+### Alur demo frontend
+
+1. Buka beranda untuk melihat katalog dari `GET /api/media`. Gunakan kolom pencarian untuk menyaring judul.
+2. Daftar lewat **Daftar gratis**. Registrasi membuat akun ber-role `user` dan langsung menerima token JWT.
+3. Akun `user` dapat menjelajahi katalog. Menu Creator Studio hanya muncul untuk akun ber-role `creator`.
+4. Masuk memakai akun demo creator di atas. Buka **Creator Studio**, tambah judul, lalu coba mengosongkan judul atau mengisi tahun yang tidak valid untuk melihat error pada field.
+5. Pilih cover JPG, PNG, atau WEBP berukuran maksimum 2 MB. Setelah berhasil diunggah, konten baru muncul di katalog beranda.
+6. Gunakan tombol edit atau hapus pada daftar konten Creator Studio untuk mengubah atau menghapus judul.
+7. Keluar, lalu buka `/creator` tanpa login. Halaman mengalihkan ke login. Coba juga akun `user`; Creator Studio menolaknya dan menampilkan pesan akses.
+8. Token kedaluwarsa atau ditolak API mengembalikan pengguna ke login dengan pesan sesi yang jelas. Setelah logout, request creator tetap dilindungi oleh middleware API JWT dan role.
+
+Token dan profil disimpan di `localStorage`. Request ke endpoint protected otomatis mengirim `Authorization: Bearer <token>`. Form upload mengirim `multipart/form-data`; request edit yang menyertakan gambar memakai `_method=PUT` agar sesuai dengan endpoint API Laravel. Pesan validasi HTTP 422 ditampilkan di bawah field terkait, dan tombol submit dinonaktifkan selama request berjalan.
+
+### Endpoint Modul 6
+
+| Method | Endpoint | Auth / role | Dipakai untuk |
+| --- | --- | --- | --- |
+| POST | `/api/auth/register` | Publik | Daftar sebagai user dan menerima JWT |
+| POST | `/api/auth/login` | Publik | Login dan menerima JWT serta profil/role |
+| GET | `/api/auth/me` | Bearer JWT | Memeriksa sesi dan role |
+| POST | `/api/auth/logout` | Bearer JWT | Mengakhiri sesi/token |
+| GET | `/api/media` | Publik | Memuat katalog; menerima `?search=judul` |
+| GET | `/api/creator/media` | JWT, creator | Memuat konten untuk Creator Studio |
+| POST | `/api/creator/media` | JWT, creator | Membuat konten; JSON atau `multipart/form-data` |
+| GET | `/api/creator/media/{id}` | JWT, creator | Mengambil konten untuk diedit |
+| PUT/PATCH | `/api/creator/media/{id}` | JWT, creator | Memperbarui data konten |
+| DELETE | `/api/creator/media/{id}` | JWT, creator | Menghapus konten dan cover terkait |
+
+Dokumentasi request siap impor tersedia di [`postman/FlipPlay Modul 6.postman_collection.json`](postman/FlipPlay%20Modul%206.postman_collection.json). Atur collection variable `baseUrl` dan jalankan login untuk menyimpan token ke variable `token`.
