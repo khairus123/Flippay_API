@@ -1,5 +1,23 @@
 # FlipPlay REST API
 
+## Peta kode: backend dan frontend
+
+Repository ini sekarang memiliki dua bagian kode terpisah: Laravel menjadi backend API dan project Vite di `frontend/` menjadi frontend web.
+
+| Bagian | Lokasi utama | Tugas |
+| --- | --- | --- |
+| Backend API | `app/Http/Controllers/Api/`, `app/Http/Requests/`, `app/Http/Resources/` | Menangani request API, validasi, dan respons JSON |
+| Model dan akses data | `app/Models/`, `database/` | Model Eloquent, migration, dan seeder |
+| Route API | `routes/api.php` | Endpoint dengan prefix `/api` |
+| Frontend | `frontend/index.html`, `frontend/src/` | Halaman, JavaScript, CSS, dan server Vite |
+| Konfigurasi API frontend | `frontend/.env.example` | URL backend API untuk browser |
+| Route web backend | `routes/web.php` | Info singkat API di root; endpoint aplikasi ada di `/api` |
+| CORS backend | `config/cors.php` | Mengizinkan frontend lokal mengakses API |
+
+Folder `Index.php` dan `src/` yang ada satu tingkat di luar repository ini merupakan program terminal terpisah. Folder tersebut bukan bagian dari aplikasi Laravel atau repository GitHub ini.
+
+Jalankan backend dari folder ini dengan `php artisan serve --host=127.0.0.1 --port=8000`. Jalankan frontend dari `frontend/` dengan `npm install` lalu `npm run dev` (UI: `http://127.0.0.1:5173`).
+
 REST API untuk mengelola media FlipPlay dan koleksi media milik pengguna. Dibuat dengan Laravel 12 dan membutuhkan PHP 8.4 atau lebih baru.
 
 Di Laragon pilih Menu -> PHP -> Version -> php-8.4.1, lalu buka ulang terminal. Pastikan `php -v` menampilkan PHP 8.4 sebelum menjalankan Composer atau Artisan.
@@ -155,24 +173,27 @@ Migration baru menambahkan kolom role dan image_path sehingga database Modul 4 d
 
 ## Modul 6: menjalankan frontend
 
-Modul 6 menambahkan antarmuka FlipPlay pada project Laravel yang sama. Frontend dibuat dengan Blade, JavaScript, CSS, dan Vite; tidak memerlukan server frontend atau framework baru. Browser memanggil API pada base URL `VITE_API_BASE_URL` (default `/api`, sehingga memakai host Laravel yang sama).
+Frontend Modul 6 kini menjadi project Vite terpisah di folder `frontend/`. Browser memanggil backend Laravel melalui URL `VITE_API_BASE_URL`.
 
-Setelah langkah setup Modul 5 selesai, pastikan `.env` memuat:
+Salin `frontend/.env.example` menjadi `frontend/.env` (sudah di-ignore oleh Git), lalu pastikan berisi:
 
 ~~~dotenv
-APP_URL=http://127.0.0.1:8000
-VITE_API_BASE_URL=/api
+VITE_API_BASE_URL=http://127.0.0.1:8000/api
 ~~~
 
-Jalankan aplikasi Laravel dan Vite di dua terminal dari folder project:
+Jalankan backend dan frontend di dua terminal:
 
 ~~~bash
 php artisan serve --host=127.0.0.1 --port=8000
+~~~
+
+~~~bash
+cd frontend
 npm install
 npm run dev
 ~~~
 
-Buka `http://127.0.0.1:8000`. Untuk build asset produksi, jalankan `npm run build`, lalu jalankan Laravel seperti biasa.
+Buka `http://127.0.0.1:5173`. Untuk build frontend, jalankan `npm run build` dari folder `frontend/`.
 
 ### Alur demo frontend
 

@@ -1,10 +1,8 @@
-import './bootstrap';
-
 const TOKEN_KEY = 'flipplay.access_token';
 const USER_KEY = 'flipplay.user';
 const configuredApiBase = import.meta.env.VITE_API_BASE_URL;
 const apiBase = (configuredApiBase || document.querySelector('meta[name="api-base-url"]')?.content || '/api').replace(/\/$/, '');
-const page = document.querySelector('[data-page]')?.dataset.page || 'home';
+const page = window.location.pathname.replace(/^\/+|\/+$/g, '') || 'home';
 const token = () => localStorage.getItem(TOKEN_KEY);
 const currentUser = () => {
     try { return JSON.parse(localStorage.getItem(USER_KEY) || 'null'); } catch { return null; }

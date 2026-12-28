@@ -3,13 +3,12 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <meta name="api-base-url" content="{{ rtrim(config('app.url'), '/') }}/api">
-    <meta name="csrf-token" content="{{ csrf_token() }}">
+    <meta name="api-base-url" content="http://127.0.0.1:8000/api">
     <title>FlipPlay — temukan tontonanmu</title>
-    @vite(['resources/css/app.css', 'resources/js/app.js'])
+    <link rel="stylesheet" href="/src/app.css"><script type="module" src="/src/app.js"></script>
 </head>
 <body>
-    <div class="site-shell" data-page="{{ request()->is('creator') ? 'creator' : (request()->is('login') ? 'login' : (request()->is('register') ? 'register' : 'home')) }}">
+    <div class="site-shell" data-page="home">
         <header class="topbar">
             <a class="brand" href="/" aria-label="FlipPlay beranda"><span class="brand-mark">F</span>flipplay<span class="brand-period">.</span></a>
             <nav class="nav-actions" aria-label="Navigasi utama">
