@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\Api\CreatorMediaController;
+use App\Http\Controllers\Api\FavoriteController;
 use App\Http\Controllers\Api\MediaController;
 use App\Http\Controllers\Api\UserController;
 use App\Http\Controllers\Api\UserMediaController;
@@ -18,6 +19,12 @@ Route::prefix('auth')->group(function () {
         Route::post('logout', [AuthController::class, 'logout']);
         Route::get('me', [AuthController::class, 'me']);
     });
+});
+
+Route::middleware('auth:api')->prefix('favorites')->group(function () {
+    Route::get('/', [FavoriteController::class, 'index']);
+    Route::post('/{media}', [FavoriteController::class, 'store']);
+    Route::delete('/{media}', [FavoriteController::class, 'destroy']);
 });
 
 Route::prefix('creator')->middleware(['auth:api', 'role:creator'])->group(function () {

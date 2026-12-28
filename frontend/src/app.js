@@ -1,5 +1,6 @@
 const TOKEN_KEY = 'flipplay.access_token';
 const USER_KEY = 'flipplay.user';
+const favoriteIds = new Set();
 const configuredApiBase = import.meta.env.VITE_API_BASE_URL;
 const apiBase = (configuredApiBase || document.querySelector('meta[name="api-base-url"]')?.content || '/api').replace(/\/$/, '');
 const page = window.location.pathname.replace(/^\/+|\/+$/g, '') || 'home';
@@ -89,6 +90,7 @@ function updateNavigation(user) {
     }
     document.querySelectorAll('.logout-button').forEach((button) => { button.hidden = !user; });
     document.querySelectorAll('.creator-link').forEach((link) => { link.hidden = user?.role !== 'creator'; });
+    document.querySelectorAll('.favorites-link').forEach((link) => { link.hidden = user?.role !== 'user'; });
 }
 
 async function signOut() {
@@ -139,6 +141,16 @@ function makeMediaCard(media, creator = false) {
     info.append(meta, title, genre);
     card.append(art, info);
 
+    if (!creator && currentUser()?.role === 'user') {
+        const favorite = document.createElement('button');
+        favorite.type = 'button';
+        favorite.className = 'favorite-button';
+        favorite.dataset.favoriteMedia = String(media.id);
+        favorite.setAttribute('aria-pressed', String(favoriteIds.has(Number(media.id))));
+        favorite.textContent = favoriteIds.has(Number(media.id)) ? '\u2665 Favorit tersimpan' : '\u2661 Tambah favorit';
+        card.append(favorite);
+    }
+
     if (creator) {
         const actions = document.createElement('div');
         actions.className = 'studio-item-actions';
@@ -152,6 +164,40 @@ function makeMediaCard(media, creator = false) {
         duration.className = 'duration-tag'; duration.textContent = `${media.duration} mnt`; card.append(duration);
     }
     return card;
+}
+
+async function loadFavorites() {
+    favoriteIds.clear();
+    if (!token() || currentUser()?.role !== 'user') return;
+
+    try {
+        const favorites = unwrap(await api('/favorites')) || [];
+        favorites.forEach((media) => favoriteIds.add(Number(media.id)));
+    } catch (error) {
+        if (error.status === 401) clearSession();
+    }
+}
+
+async function loadHomeFavorites() {
+    const section = document.querySelector('[data-home-favorites]');
+    if (!section || currentUser()?.role !== 'user') return;
+
+    const grid = document.querySelector('[data-home-favorites-grid]');
+    const status = document.querySelector('[data-home-favorites-status]');
+    section.hidden = false;
+    try {
+        const favorites = unwrap(await api('/favorites')) || [];
+        favoriteIds.clear();
+        favorites.forEach((media) => favoriteIds.add(Number(media.id)));
+        if (!favorites.length) showStatus(status, 'Belum ada film favorit. Tambahkan film dari katalog.');
+        else {
+            showStatus(status, '');
+            grid.replaceChildren(...favorites.map((media) => makeMediaCard(media)));
+        }
+    } catch (error) {
+        if (error.status === 401) { clearSession(); updateNavigation(null); section.hidden = true; return; }
+        showStatus(status, error.message || 'Daftar favorit gagal dimuat.', 'error');
+    }
 }
 
 async function loadCatalog(search = '') {
@@ -173,6 +219,52 @@ async function loadCatalog(search = '') {
         showStatus(status, error.message || 'Katalog gagal dimuat. Silakan coba lagi.', 'error');
     } finally { grid.removeAttribute('aria-busy'); }
 }
+
+document.querySelector('[data-media-grid]')?.addEventListener('click', async (event) => {
+    const button = event.target.closest('[data-favorite-media]');
+    if (!button) return;
+
+    const mediaId = Number(button.dataset.favoriteMedia);
+    const isFavorite = favoriteIds.has(mediaId);
+    button.disabled = true;
+    try {
+        if (isFavorite) {
+            await api(`/favorites/${mediaId}`, { method: 'DELETE' });
+            favoriteIds.delete(mediaId);
+            button.setAttribute('aria-pressed', 'false');
+            button.textContent = '\u2661 Tambah favorit';
+            const favoriteCard = button.closest('.media-card');
+            const onHome = Boolean(favoriteCard?.closest('[data-home-favorites]'));
+            if (page === 'favorites' || onHome) {
+                favoriteCard?.remove();
+                const favoritesGrid = document.querySelector(onHome ? '[data-home-favorites-grid]' : '[data-favorites-grid]');
+                if (favoritesGrid && !favoritesGrid.children.length) {
+                    showStatus(document.querySelector(onHome ? '[data-home-favorites-status]' : '[data-favorites-status]'), 'Belum ada film favorit. Tambahkan film dari katalog.');
+                }
+            }
+            toast('Film dihapus dari favorit.');
+        } else {
+            await api(`/favorites/${mediaId}`, { method: 'POST' });
+            favoriteIds.add(mediaId);
+            button.setAttribute('aria-pressed', 'true');
+            button.textContent = '\u2665 Favorit tersimpan';
+            if (page === 'home') {
+                const homeGrid = document.querySelector('[data-home-favorites-grid]');
+                const homeStatus = document.querySelector('[data-home-favorites-status]');
+                if (homeGrid) {
+                    const favorites = unwrap(await api('/favorites')) || [];
+                    homeGrid.replaceChildren(...favorites.map((media) => makeMediaCard(media)));
+                    showStatus(homeStatus, favorites.length ? '' : 'Belum ada film favorit. Tambahkan film dari katalog.');
+                }
+            }
+            toast('Film ditambahkan ke favorit.');
+        }
+    } catch (error) {
+        toast(error.message || 'Favorit gagal diperbarui.', 'error');
+    } finally {
+        button.disabled = false;
+    }
+});
 
 let searchTimer;
 document.querySelector('#media-search')?.addEventListener('input', (event) => {
@@ -366,6 +458,7 @@ function setupStudioForm() {
 async function boot() {
     let user = currentUser();
     updateNavigation(user);
+    await loadFavorites();
     if (page === 'creator') {
         if (!token()) { redirectToLogin('Masuk sebagai creator untuk membuka Creator Studio.'); return; }
         document.querySelector('[data-studio-only]').hidden = false;
@@ -390,6 +483,29 @@ async function boot() {
         scrollToRequestedSection();
         setupStudioForm();
         await Promise.all([loadStudio(), loadCatalog()]);
+        return;
+    }
+    if (page === 'favorites') {
+        if (!token() || user?.role !== 'user') { redirectToLogin('Masuk sebagai user untuk melihat daftar favorit.'); return; }
+        document.querySelectorAll('[data-home-only]').forEach((section) => { section.hidden = false; });
+        const grid = document.querySelector('[data-favorites-grid]');
+        const status = document.querySelector('[data-favorites-status]');
+        document.querySelector('[data-favorites-only]').hidden = false;
+        await loadCatalog();
+        try {
+            const favorites = unwrap(await api('/favorites')) || [];
+            favoriteIds.clear();
+            favorites.forEach((media) => favoriteIds.add(Number(media.id)));
+            if (!favorites.length) showStatus(status, 'Belum ada film favorit. Tambahkan film dari katalog.');
+            else {
+                showStatus(status, '');
+                favorites.forEach((media) => grid.append(makeMediaCard(media)));
+            }
+        } catch (error) {
+            if (error.status === 401) { redirectToLogin('Sesi berakhir. Silakan masuk kembali.'); return; }
+            showStatus(status, error.message || 'Daftar favorit gagal dimuat.', 'error');
+        }
+        document.querySelector('#favorites')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
         return;
     }
     if (page === 'login' || page === 'register') {
@@ -427,6 +543,7 @@ async function boot() {
         }
     }
     await loadCatalog();
+    await loadHomeFavorites();
 }
 
 boot();

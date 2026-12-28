@@ -13,6 +13,7 @@
             <a class="brand" href="/" aria-label="FlipPlay beranda"><span class="brand-mark">F</span>flipplay<span class="brand-period">.</span></a>
             <nav class="nav-actions" aria-label="Navigasi utama">
                 <a class="nav-link" href="/#koleksi">Jelajahi</a>
+                <a class="nav-link favorites-link" href="/favorites" hidden>Favorit</a>
                 <a class="nav-link creator-link" href="/creator#studio" hidden>Creator Studio</a>
                 <span class="account-name" data-account-name hidden></span>
                 <a class="button button-quiet auth-link" href="/login#auth">Masuk</a>
@@ -47,6 +48,12 @@
                 <div class="media-grid" data-media-grid aria-live="polite"></div>
             </section>
 
+            <section class="favorites section-wrap" id="favorit-beranda" data-home-favorites hidden>
+                <div class="section-heading"><div><p class="eyebrow">KOLEKSI PRIBADI</p><h2>Favorit saya</h2></div></div>
+                <div class="status-message" data-home-favorites-status role="status" hidden></div>
+                <div class="media-grid" data-home-favorites-grid aria-live="polite"></div>
+            </section>
+
             <section class="auth-section" id="auth" data-auth-only hidden>
                 <div class="auth-aside"><span class="aside-kicker">SELAMAT DATANG DI FLIPPLAY</span><div class="aside-art"><span class="aside-ring"></span><span class="aside-f">F</span><span class="aside-caption">STORIES<br>MOVE US.</span></div><p>Setiap cerita punya tempatnya.<br>Temukan ceritamu di sini.</p></div>
                 <div class="auth-panel">
@@ -67,6 +74,11 @@
                 </div>
             </section>
 
+            <section class="favorites section-wrap" id="favorites" data-favorites-only hidden>
+                <div class="section-heading"><div><p class="eyebrow">KOLEKSI PRIBADI</p><h2>Favorit saya</h2></div></div>
+                <div class="status-message" data-favorites-status role="status" hidden></div>
+                <div class="media-grid" data-favorites-grid aria-live="polite"></div>
+            </section>
             <section class="studio section-wrap" id="studio" data-studio-only hidden>
                 <div class="studio-heading"><div><p class="eyebrow">RUANG KREATOR</p><h1>Creator Studio<span class="brand-period">.</span></h1><p class="section-description">Atur katalog FlipPlay dan tambahkan cerita baru untuk ditonton.</p></div><div class="studio-badge"><span class="badge-dot"></span> CREATOR ACCESS</div></div>
                 <div class="studio-layout">

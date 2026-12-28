@@ -49,6 +49,9 @@ Base URL lokal: `http://127.0.0.1:8000/api`. Request JSON memakai header `Accept
 | --- | --- | --- |
 | GET | `/media` | Daftar media; filter judul dengan `?search=batman` |
 | GET | `/media/{id}` | Detail media dan pengguna yang menyimpannya |
+| GET | `/favorites` | Daftar favorit akun yang sedang login |
+| POST | `/favorites/{mediaId}` | Menambahkan media ke favorit akun yang sedang login |
+| DELETE | `/favorites/{mediaId}` | Menghapus media dari favorit akun yang sedang login |
 | GET | `/users` | Daftar pengguna dan koleksi mereka |
 | POST | `/users` | Endpoint pengguna Modul 4; role baru tetap `user` |
 | GET | `/users/{id}` | Detail pengguna dan koleksinya |
@@ -200,11 +203,12 @@ Buka `http://127.0.0.1:5173`. Untuk build frontend, jalankan `npm run build` dar
 1. Buka beranda untuk melihat katalog dari `GET /api/media`. Gunakan kolom pencarian untuk menyaring judul.
 2. Daftar lewat **Daftar gratis**. Registrasi membuat akun ber-role `user` dan langsung menerima token JWT.
 3. Akun `user` dapat menjelajahi katalog. Menu Creator Studio hanya muncul untuk akun ber-role `creator`.
-4. Masuk memakai akun demo creator di atas. Buka **Creator Studio**, tambah judul, lalu coba mengosongkan judul atau mengisi tahun yang tidak valid untuk melihat error pada field.
-5. Pilih cover JPG, PNG, atau WEBP berukuran maksimum 2 MB. Setelah berhasil diunggah, konten baru muncul di katalog beranda.
-6. Gunakan tombol edit atau hapus pada daftar konten Creator Studio untuk mengubah atau menghapus judul.
-7. Keluar, lalu buka `/creator` tanpa login. Halaman mengalihkan ke login. Coba juga akun `user`; Creator Studio menolaknya dan menampilkan pesan akses.
-8. Token kedaluwarsa atau ditolak API mengembalikan pengguna ke login dengan pesan sesi yang jelas. Setelah logout, request creator tetap dilindungi oleh middleware API JWT dan role.
+4. User yang login dapat menekan **Tambah favorit** pada kartu film. Daftar tersimpan tampil di bagian **Favorit saya** tepat di bawah katalog Jelajahi; tombol di sana menghapus film dari daftar dan database.
+5. Masuk memakai akun demo creator di atas. Buka **Creator Studio**, tambah judul, lalu coba mengosongkan judul atau mengisi tahun yang tidak valid untuk melihat error pada field.
+6. Pilih cover JPG, PNG, atau WEBP berukuran maksimum 2 MB. Setelah berhasil diunggah, konten baru muncul di katalog beranda.
+7. Gunakan tombol edit atau hapus pada daftar konten Creator Studio untuk mengubah atau menghapus judul.
+8. Keluar, lalu buka `/creator` tanpa login. Halaman mengalihkan ke login. Coba juga akun `user`; Creator Studio menolaknya dan menampilkan pesan akses.
+9. Token kedaluwarsa atau ditolak API mengembalikan pengguna ke login dengan pesan sesi yang jelas. Setelah logout, request creator tetap dilindungi oleh middleware API JWT dan role.
 
 Token dan profil disimpan di `localStorage`. Request ke endpoint protected otomatis mengirim `Authorization: Bearer <token>`. Form upload mengirim `multipart/form-data`; request edit yang menyertakan gambar memakai `_method=PUT` agar sesuai dengan endpoint API Laravel. Pesan validasi HTTP 422 ditampilkan di bawah field terkait, dan tombol submit dinonaktifkan selama request berjalan.
 
